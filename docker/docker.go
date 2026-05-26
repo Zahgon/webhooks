@@ -6,9 +6,7 @@ package docker
 // https://docs.docker.com/ee/dtr/user/create-and-manage-webhooks/
 
 import (
-	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 )
 
@@ -60,32 +58,10 @@ type Webhook struct {
 }
 
 // New creates and returns a WebHook instance
-func New() (*Webhook, error) {
-	hook := new(Webhook)
-	return hook, nil
-}
+func New() (*Webhook, error) { _ = "STUB: not implemented"; return nil, nil }
 
 // Parse verifies and parses the events specified and returns the payload object or an error
 func (hook Webhook) Parse(r *http.Request, events ...Event) (interface{}, error) {
-	defer func() {
-		_, _ = io.Copy(io.Discard, r.Body)
-		_ = r.Body.Close()
-	}()
-
-	if r.Method != http.MethodPost {
-		return nil, ErrInvalidHTTPMethod
-	}
-
-	payload, err := io.ReadAll(r.Body)
-	if err != nil || len(payload) == 0 {
-		return nil, ErrParsingPayload
-	}
-
-	var pl BuildPayload
-	err = json.Unmarshal([]byte(payload), &pl)
-	if err != nil {
-		return nil, ErrParsingPayload
-	}
-	return pl, err
-
+	_ = "STUB: not implemented"
+	return nil, nil
 }

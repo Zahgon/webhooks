@@ -1,13 +1,7 @@
 package gitea
 
 import (
-	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/hex"
-	"encoding/json"
 	"errors"
-	"fmt"
-	"io"
 	"net/http"
 )
 
@@ -55,12 +49,7 @@ var Options = WebhookOptions{}
 type WebhookOptions struct{}
 
 // Secret registers the GitLab secret
-func (WebhookOptions) Secret(secret string) Option {
-	return func(hook *Webhook) error {
-		hook.secret = secret
-		return nil
-	}
-}
+func (WebhookOptions) Secret(secret string) Option { _ = "STUB: not implemented"; return *new(Option) }
 
 // Webhook instance contains all methods needed to process events
 type Webhook struct {
@@ -71,108 +60,16 @@ type Webhook struct {
 type Event string
 
 // New creates and returns a WebHook instance denoted by the Provider type
-func New(options ...Option) (*Webhook, error) {
-	hook := new(Webhook)
-	for _, opt := range options {
-		if err := opt(hook); err != nil {
-			return nil, errors.New("Error applying Option")
-		}
-	}
-	return hook, nil
-}
+func New(options ...Option) (*Webhook, error) { _ = "STUB: not implemented"; return nil, nil }
 
 // Parse verifies and parses the events specified and returns the payload object or an error
 func (hook Webhook) Parse(r *http.Request, events ...Event) (interface{}, error) {
-	defer func() {
-		_, _ = io.Copy(io.Discard, r.Body)
-		_ = r.Body.Close()
-	}()
-
-	if len(events) == 0 {
-		return nil, ErrEventNotSpecifiedToParse
-	}
-	if r.Method != http.MethodPost {
-		return nil, ErrInvalidHTTPMethod
-	}
-
-	event := r.Header.Get("X-Gitea-Event")
-	if len(event) == 0 {
-		return nil, ErrMissingGiteaEventHeader
-	}
-
-	giteaEvent := Event(event)
-
-	var found bool
-	for _, evt := range events {
-		if evt == giteaEvent {
-			found = true
-			break
-		}
-	}
-	// event not defined to be parsed
-	if !found {
-		return nil, ErrEventNotFound
-	}
-
-	payload, err := io.ReadAll(r.Body)
-	if err != nil || len(payload) == 0 {
-		return nil, ErrParsingPayload
-	}
-
-	// If we have a Secret set, we should check the MAC
-	if len(hook.secret) > 0 {
-		signature := r.Header.Get("X-Gitea-Signature")
-		if len(signature) == 0 {
-			return nil, ErrMissingGiteaSignatureHeader
-		}
-		sig256 := hmac.New(sha256.New, []byte(hook.secret))
-		_, _ = io.Writer(sig256).Write([]byte(payload))
-		expectedMAC := hex.EncodeToString(sig256.Sum(nil))
-
-		if !hmac.Equal([]byte(signature), []byte(expectedMAC)) {
-			return nil, ErrHMACVerificationFailed
-		}
-	}
-
-	// https://github.com/go-gitea/gitea/blob/33fca2b537d36cf998dd27425b2bb8ed5b0965f3/services/webhook/payloader.go#L27
-	switch giteaEvent {
-	case CreateEvent:
-		var pl CreatePayload
-		err = json.Unmarshal([]byte(payload), &pl)
-		return pl, err
-	case DeleteEvent:
-		var pl DeletePayload
-		err = json.Unmarshal([]byte(payload), &pl)
-		return pl, err
-	case ForkEvent:
-		var pl ForkPayload
-		err = json.Unmarshal([]byte(payload), &pl)
-		return pl, err
-	case PushEvent:
-		var pl PushPayload
-		err = json.Unmarshal([]byte(payload), &pl)
-		return pl, err
-	case IssuesEvent, IssueAssignEvent, IssueLabelEvent, IssueMilestoneEvent:
-		var pl IssuePayload
-		err = json.Unmarshal([]byte(payload), &pl)
-		return pl, err
-	case IssueCommentEvent, PullRequestCommentEvent:
-		var pl IssueCommentPayload
-		err = json.Unmarshal([]byte(payload), &pl)
-		return pl, err
-	case PullRequestEvent, PullRequestAssignEvent, PullRequestLabelEvent, PullRequestMilestoneEvent, PullRequestReviewEvent, PullRequestSyncEvent:
-		var pl PullRequestPayload
-		err = json.Unmarshal([]byte(payload), &pl)
-		return pl, err
-	case RepositoryEvent:
-		var pl RepositoryPayload
-		err = json.Unmarshal([]byte(payload), &pl)
-		return pl, err
-	case ReleaseEvent:
-		var pl ReleasePayload
-		err = json.Unmarshal([]byte(payload), &pl)
-		return pl, err
-	default:
-		return nil, fmt.Errorf("unknown event %s", giteaEvent)
-	}
+	_ = "STUB: not implemented"
+	return nil, nil
 }
+
+// event not defined to be parsed
+
+// If we have a Secret set, we should check the MAC
+
+// https://github.com/go-gitea/gitea/blob/33fca2b537d36cf998dd27425b2bb8ed5b0965f3/services/webhook/payloader.go#L27

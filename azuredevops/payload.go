@@ -1,8 +1,6 @@
 package azuredevops
 
 import (
-	"fmt"
-	"strings"
 	"time"
 )
 
@@ -225,16 +223,6 @@ type Account struct {
 
 type Date time.Time
 
-func (b *Date) UnmarshalJSON(p []byte) error {
-	t, err := time.Parse(time.RFC3339Nano, strings.Replace(string(p), "\"", "", -1))
-	if err != nil {
-		return err
-	}
-	*b = Date(t)
-	return nil
-}
+func (b *Date) UnmarshalJSON(p []byte) error { _ = "STUB: not implemented"; return nil }
 
-func (b Date) MarshalJSON() ([]byte, error) {
-	stamp := fmt.Sprintf("\"%s\"", time.Time(b).Format(time.RFC3339Nano))
-	return []byte(stamp), nil
-}
+func (b Date) MarshalJSON() ([]byte, error) { _ = "STUB: not implemented"; return nil, nil }

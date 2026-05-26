@@ -1,12 +1,7 @@
 package gitlab
 
 import (
-	"crypto/sha512"
-	"crypto/subtle"
-	"encoding/json"
 	"errors"
-	"fmt"
-	"io"
 	"net/http"
 )
 
@@ -74,14 +69,9 @@ var Options = WebhookOptions{}
 type WebhookOptions struct{}
 
 // Secret registers the GitLab secret
-func (WebhookOptions) Secret(secret string) Option {
-	return func(hook *Webhook) error {
-		// already convert here to prevent timing attack (conversion depends on secret)
-		hash := sha512.Sum512([]byte(secret))
-		hook.secretHash = hash[:]
-		return nil
-	}
-}
+func (WebhookOptions) Secret(secret string) Option { _ = "STUB: not implemented"; return *new(Option) }
+
+// already convert here to prevent timing attack (conversion depends on secret)
 
 // Webhook instance contains all methods needed to process events
 type Webhook struct {
@@ -92,273 +82,19 @@ type Webhook struct {
 type Event string
 
 // New creates and returns a WebHook instance denoted by the Provider type
-func New(options ...Option) (*Webhook, error) {
-	hook := new(Webhook)
-	for _, opt := range options {
-		if err := opt(hook); err != nil {
-			return nil, errors.New("Error applying Option")
-		}
-	}
-	return hook, nil
-}
+func New(options ...Option) (*Webhook, error) { _ = "STUB: not implemented"; return nil, nil }
 
 // Parse verifies and parses the events specified and returns the payload object or an error
 func (hook Webhook) Parse(r *http.Request, events ...Event) (interface{}, error) {
-	defer func() {
-		_, _ = io.Copy(io.Discard, r.Body)
-		_ = r.Body.Close()
-	}()
-
-	if len(events) == 0 {
-		return nil, ErrEventNotSpecifiedToParse
-	}
-	if r.Method != http.MethodPost {
-		return nil, ErrInvalidHTTPMethod
-	}
-
-	// If we have a Secret set, we should check in constant time
-	if len(hook.secretHash) > 0 {
-		tokenHash := sha512.Sum512([]byte(r.Header.Get("X-Gitlab-Token")))
-		if subtle.ConstantTimeCompare(tokenHash[:], hook.secretHash[:]) == 0 {
-			return nil, ErrGitLabTokenVerificationFailed
-		}
-	}
-
-	event := r.Header.Get("X-Gitlab-Event")
-	if len(event) == 0 {
-		return nil, ErrMissingGitLabEventHeader
-	}
-
-	gitLabEvent := Event(event)
-
-	payload, err := io.ReadAll(r.Body)
-	if err != nil || len(payload) == 0 {
-		return nil, ErrParsingPayload
-	}
-
-	return eventParsing(gitLabEvent, events, payload)
+	_ = "STUB: not implemented"
+	return nil, nil
 }
+
+// If we have a Secret set, we should check in constant time
 
 func eventParsing(gitLabEvent Event, events []Event, payload []byte) (interface{}, error) {
-
-	var found bool
-	for _, evt := range events {
-		if evt == gitLabEvent {
-			found = true
-			break
-		}
-	}
-	// event not defined to be parsed
-	if !found {
-		return nil, ErrEventNotFound
-	}
-
-	switch gitLabEvent {
-	case PushEvents:
-		var pl PushEventPayload
-		err := json.Unmarshal([]byte(payload), &pl)
-		return pl, err
-
-	case TagEvents:
-		var pl TagEventPayload
-		err := json.Unmarshal([]byte(payload), &pl)
-		return pl, err
-
-	case ConfidentialIssuesEvents:
-		var pl ConfidentialIssueEventPayload
-		err := json.Unmarshal([]byte(payload), &pl)
-		return pl, err
-
-	case IssuesEvents:
-		var pl IssueEventPayload
-		err := json.Unmarshal([]byte(payload), &pl)
-		return pl, err
-
-	case ConfidentialCommentEvents:
-		var pl ConfidentialCommentEventPayload
-		err := json.Unmarshal([]byte(payload), &pl)
-		return pl, err
-
-	case CommentEvents:
-		var pl CommentEventPayload
-		err := json.Unmarshal([]byte(payload), &pl)
-		return pl, err
-
-	case MergeRequestEvents:
-		var pl MergeRequestEventPayload
-		err := json.Unmarshal([]byte(payload), &pl)
-		return pl, err
-
-	case WikiPageEvents:
-		var pl WikiPageEventPayload
-		err := json.Unmarshal([]byte(payload), &pl)
-		return pl, err
-
-	case PipelineEvents:
-		var pl PipelineEventPayload
-		err := json.Unmarshal([]byte(payload), &pl)
-		return pl, err
-
-	case BuildEvents:
-		var pl BuildEventPayload
-		err := json.Unmarshal([]byte(payload), &pl)
-		return pl, err
-
-	case JobEvents:
-		var pl JobEventPayload
-		err := json.Unmarshal([]byte(payload), &pl)
-		if err != nil {
-			return nil, err
-		}
-		if pl.ObjectKind == objectBuild {
-			return eventParsing(BuildEvents, events, payload)
-		}
-		return pl, nil
-
-	case DeploymentEvents:
-		var pl DeploymentEventPayload
-		err := json.Unmarshal([]byte(payload), &pl)
-		if err != nil {
-			return nil, err
-		}
-		return pl, nil
-
-	case SystemHookEvents:
-		var pl SystemHookPayload
-		err := json.Unmarshal([]byte(payload), &pl)
-		if err != nil {
-			return nil, err
-		}
-
-		switch pl.ObjectKind {
-		case objectPush:
-			return eventParsing(PushEvents, events, payload)
-
-		case objectTag:
-			return eventParsing(TagEvents, events, payload)
-
-		case objectMergeRequest:
-			return eventParsing(MergeRequestEvents, events, payload)
-		default:
-			switch pl.EventName {
-			case objectPush:
-				return eventParsing(PushEvents, events, payload)
-
-			case objectTag:
-				return eventParsing(TagEvents, events, payload)
-
-			case objectMergeRequest:
-				return eventParsing(MergeRequestEvents, events, payload)
-
-			case eventProjectCreate:
-				var pl ProjectCreatedEventPayload
-				err := json.Unmarshal([]byte(payload), &pl)
-				return pl, err
-
-			case eventProjectDestroy:
-				var pl ProjectDestroyedEventPayload
-				err := json.Unmarshal([]byte(payload), &pl)
-				return pl, err
-
-			case eventProjectRename:
-				var pl ProjectRenamedEventPayload
-				err := json.Unmarshal([]byte(payload), &pl)
-				return pl, err
-
-			case eventProjectTransfer:
-				var pl ProjectTransferredEventPayload
-				err := json.Unmarshal([]byte(payload), &pl)
-				return pl, err
-
-			case eventProjectUpdate:
-				var pl ProjectUpdatedEventPayload
-				err := json.Unmarshal([]byte(payload), &pl)
-				return pl, err
-
-			case eventUserAddToTeam:
-				var pl TeamMemberAddedEventPayload
-				err := json.Unmarshal([]byte(payload), &pl)
-				return pl, err
-
-			case eventUserRemoveFromTeam:
-				var pl TeamMemberRemovedEventPayload
-				err := json.Unmarshal([]byte(payload), &pl)
-				return pl, err
-
-			case eventUserUpdateForTeam:
-				var pl TeamMemberUpdatedEventPayload
-				err := json.Unmarshal([]byte(payload), &pl)
-				return pl, err
-
-			case eventUserCreate:
-				var pl UserCreatedEventPayload
-				err := json.Unmarshal([]byte(payload), &pl)
-				return pl, err
-
-			case eventUserDestroy:
-				var pl UserRemovedEventPayload
-				err := json.Unmarshal([]byte(payload), &pl)
-				return pl, err
-
-			case eventUserFailedLogin:
-				var pl UserFailedLoginEventPayload
-				err := json.Unmarshal([]byte(payload), &pl)
-				return pl, err
-
-			case eventUserRename:
-				var pl UserRenamedEventPayload
-				err := json.Unmarshal([]byte(payload), &pl)
-				return pl, err
-
-			case eventKeyCreate:
-				var pl KeyAddedEventPayload
-				err := json.Unmarshal([]byte(payload), &pl)
-				return pl, err
-
-			case eventKeyDestroy:
-				var pl KeyRemovedEventPayload
-				err := json.Unmarshal([]byte(payload), &pl)
-				return pl, err
-
-			case eventGroupCreate:
-				var pl GroupCreatedEventPayload
-				err := json.Unmarshal([]byte(payload), &pl)
-				return pl, err
-
-			case eventGroupDestroy:
-				var pl GroupRemovedEventPayload
-				err := json.Unmarshal([]byte(payload), &pl)
-				return pl, err
-
-			case eventGroupRename:
-				var pl GroupRenamedEventPayload
-				err := json.Unmarshal([]byte(payload), &pl)
-				return pl, err
-
-			case eventUserAddToGroup:
-				var pl GroupMemberAddedEventPayload
-				err := json.Unmarshal([]byte(payload), &pl)
-				return pl, err
-
-			case eventUserRemoveFromGroup:
-				var pl GroupMemberRemovedEventPayload
-				err := json.Unmarshal([]byte(payload), &pl)
-				return pl, err
-
-			case eventUserUpdateForGroup:
-				var pl GroupMemberUpdatedEventPayload
-				err := json.Unmarshal([]byte(payload), &pl)
-				return pl, err
-
-			default:
-				return nil, fmt.Errorf("unknown system hook event %s", gitLabEvent)
-			}
-		}
-	case ReleaseEvents:
-		var pl ReleaseEventPayload
-		err := json.Unmarshal([]byte(payload), &pl)
-		return pl, err
-	default:
-		return nil, fmt.Errorf("unknown event %s", gitLabEvent)
-	}
+	_ = "STUB: not implemented"
+	return nil, nil
 }
+
+// event not defined to be parsed

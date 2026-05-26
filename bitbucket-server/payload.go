@@ -1,8 +1,6 @@
 package bitbucketserver
 
 import (
-	"fmt"
-	"strings"
 	"time"
 )
 
@@ -266,16 +264,6 @@ type PullRequestParticipant struct {
 
 type Date time.Time
 
-func (b *Date) UnmarshalJSON(p []byte) error {
-	t, err := time.Parse("2006-01-02T15:04:05Z0700", strings.Replace(string(p), "\"", "", -1))
-	if err != nil {
-		return err
-	}
-	*b = Date(t)
-	return nil
-}
+func (b *Date) UnmarshalJSON(p []byte) error { _ = "STUB: not implemented"; return nil }
 
-func (b Date) MarshalJSON() ([]byte, error) {
-	stamp := fmt.Sprintf("\"%s\"", time.Time(b).Format("2006-01-02T15:04:05Z0700"))
-	return []byte(stamp), nil
-}
+func (b Date) MarshalJSON() ([]byte, error) { _ = "STUB: not implemented"; return nil, nil }
